@@ -1,0 +1,22 @@
+name: shared
+description: Shared models, services, utils for WTF Flutter Test
+publish_to: "none"
+version: 0.0.1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  collection: ^1.18.0
+  web_socket_channel: ^2.4.0
+  http: ^1.1.0
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
