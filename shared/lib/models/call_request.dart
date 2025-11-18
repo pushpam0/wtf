@@ -15,6 +15,27 @@ class CallRequest {
     required this.note,
     required this.status,
   });
+
+  CallRequest copyWith({
+    String? id,
+    String? memberId,
+    String? trainerId,
+    DateTime? requestedAt,
+    DateTime? scheduledFor,
+    String? note,
+    String? status,
+  }) {
+    return CallRequest(
+      id: id ?? this.id,
+      memberId: memberId ?? this.memberId,
+      trainerId: trainerId ?? this.trainerId,
+      requestedAt: requestedAt ?? this.requestedAt,
+      scheduledFor: scheduledFor ?? this.scheduledFor,
+      note: note ?? this.note,
+      status: status ?? this.status,
+    );
+  }
+
   factory CallRequest.fromJson(Map<String, dynamic> j) => CallRequest(
     id: j['id'] as String,
     memberId: j['memberId'] as String,
@@ -24,6 +45,7 @@ class CallRequest {
     note: j['note'] as String,
     status: j['status'] as String,
   );
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'memberId': memberId,

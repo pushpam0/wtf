@@ -1,4 +1,4 @@
-export 'call_client_stub.dart' if (dart.library.io) 'call_client_mobile.dart';
+export 'call_client_stub.dart';
 
 abstract class CallClient {
   Future<void> init();

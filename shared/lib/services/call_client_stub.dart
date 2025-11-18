@@ -64,3 +64,6 @@ class StubCallClient implements CallClient {
     _emit();
   }
 }
+
+// Factory exposed via conditional export (call_client.dart)
+CallClient createCallClient() => StubCallClient();

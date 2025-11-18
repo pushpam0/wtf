@@ -55,9 +55,17 @@ app.post('/room', async (req, res) => {
   const { callRequestId } = req.body || {};
   if (!callRequestId) return res.status(400).json({ error: 'callRequestId required' });
   if (memory.rooms[callRequestId]) return res.json(memory.rooms[callRequestId]);
-  if (!SUBDOMAIN || !ACCESS_KEY || !SECRET) return res.status(400).json({ error: 'HMS creds missing' });
+
+  const name = `wtf_${callRequestId}`;
+
+  // Dev-friendly behavior: if HMS creds missing or request fails, return a mock room so the flow continues.
+  if (!SUBDOMAIN || !ACCESS_KEY || !SECRET) {
+    const room = { id: nanoid(), name, mock: true };
+    memory.rooms[callRequestId] = room;
+    return res.json(room);
+  }
+
   try {
-    const name = `wtf_${callRequestId}`;
     const r = await fetch(`${base}/room`, {
       method: 'POST',
       headers: {
@@ -67,11 +75,56 @@ app.post('/room', async (req, res) => {
       },
       body: JSON.stringify({ name })
     });
-    const data = await r.json();
-    if (!r.ok) return res.status(r.status).json(data);
+    let data; try { data = await r.json(); } catch { data = {}; }
+    if (!r.ok) {
+      // Fallback to mock
+      const room = { id: nanoid(), name, upstreamStatus: r.status };
+      memory.rooms[callRequestId] = room;
+      return res.json(room);
+    }
     const room = { id: data.id || data.room_id || nanoid(), name };
     memory.rooms[callRequestId] = room;
     res.json(room);
+  } catch (e) {
+    const room = { id: nanoid(), name, error: String(e) };
+    memory.rooms[callRequestId] = room;
+    res.json(room);
+  }
+});
+
+// Return call requests stored in memory for visibility; filter by userId if provided
+app.get('/requests', (req, res) => {
+  const userId = req.query.userId;
+  let list = memory.callRequests;
+  if (userId) {
+    list = list.filter((r) => r.memberId === userId || r.trainerId === userId);
+  }
+  res.json(list);
+});
+
+// Dev helper: emit a WS message via HTTP for quick testing
+app.post('/emit', (req, res) => {
+  try {
+    const msg = req.body || {};
+    if (!msg.type) return res.status(400).json({ error: 'type required' });
+    if (!msg.id) msg.id = nanoid();
+    msg.serverTs = Date.now();
+    if (msg.type === 'call_request') {
+      // upsert
+      const i = memory.callRequests.findIndex((r) => r.id === msg.id);
+      if (i === -1) memory.callRequests.push(msg); else memory.callRequests[i] = { ...memory.callRequests[i], ...msg };
+    }
+    if (msg.type === 'call_status') {
+      const i = memory.callRequests.findIndex((r) => r.id === msg.id);
+      if (i !== -1) memory.callRequests[i] = { ...memory.callRequests[i], status: msg.status, reason: msg.reason };
+      else memory.callRequests.push({ id: msg.id, status: msg.status, reason: msg.reason, serverTs: msg.serverTs });
+    }
+    if (msg.type === 'chat') memory.messages.push(msg);
+
+    wss.clients.forEach((client) => {
+      try { client.send(JSON.stringify(msg)); } catch (_) {}
+    });
+    res.json({ ok: true, sent: msg });
   } catch (e) {
     res.status(500).json({ error: String(e) });
   }
@@ -91,9 +144,22 @@ wss.on('connection', (ws) => {
       if (!msg.id) msg.id = nanoid();
       msg.serverTs = Date.now();
 
-      // Store some message types for replay (best-effort dev behavior)
+      // Dev logs for visibility
+      if (msg.type === 'call_request' || msg.type === 'call_status') {
+        console.log('[WS]', msg.type, msg);
+      }
+
+      // Store and upsert for replay
       if (msg.type === 'chat') memory.messages.push(msg);
-      if (msg.type === 'call_request') memory.callRequests.push(msg);
+      if (msg.type === 'call_request') {
+        const i = memory.callRequests.findIndex((r) => r.id === msg.id);
+        if (i === -1) memory.callRequests.push(msg); else memory.callRequests[i] = { ...memory.callRequests[i], ...msg };
+      }
+      if (msg.type === 'call_status') {
+        const i = memory.callRequests.findIndex((r) => r.id === msg.id);
+        if (i !== -1) memory.callRequests[i] = { ...memory.callRequests[i], status: msg.status, reason: msg.reason };
+        else memory.callRequests.push({ id: msg.id, status: msg.status, reason: msg.reason, serverTs: msg.serverTs });
+      }
       if (msg.type === 'session_log') memory.sessions.push(msg);
 
       // Broadcast to all

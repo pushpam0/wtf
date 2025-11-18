@@ -5,22 +5,28 @@ class ChatWsService implements ChatService {
   final RealtimeBus bus;
   final _messages = <Message>[];
   final _controller = StreamController<List<Message>>.broadcast();
+  final _seen = <String>{};
 
   ChatWsService(this.bus) {
     bus.stream.listen((event) {
       if (event['type'] == 'chat') {
+        final id = event['id'] as String;
+        if (_seen.contains(id)) return; // ignore echo/dupes
+        _seen.add(id);
         final msg = Message(
-          id: event['id'] as String,
+          id: id,
           chatId: event['chatId'] as String,
           senderId: event['senderId'] as String,
           receiverId: event['receiverId'] as String,
           text: event['text'] as String,
-          createdAt: DateTime.fromMillisecondsSinceEpoch(
-            event['serverTs'] as int,
-          ),
+          createdAt: (event['serverTs'] is int)
+              ? DateTime.fromMillisecondsSinceEpoch(event['serverTs'] as int)
+              : DateTime.now(),
           status: 'sent',
         );
-        _messages.add(msg);
+        if (!_messages.any((m) => m.id == id)) {
+          _messages.add(msg);
+        }
         _controller.add(List.unmodifiable(_messages));
       }
     });
@@ -28,8 +34,12 @@ class ChatWsService implements ChatService {
 
   @override
   Future<Message> send(Message message) async {
-    _messages.add(message);
-    _controller.add(List.unmodifiable(_messages));
+    // optimistic update; mark id as seen to ignore echo from bus
+    if (!_seen.contains(message.id)) _seen.add(message.id);
+    if (!_messages.any((m) => m.id == message.id)) {
+      _messages.add(message);
+      _controller.add(List.unmodifiable(_messages));
+    }
     bus.send({
       'type': 'chat',
       'id': message.id,

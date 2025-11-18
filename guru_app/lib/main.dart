@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared/shared.dart';
 import 'chat_screen.dart';
+import 'schedule_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +18,7 @@ class App extends StatelessWidget {
       routes: [
         GoRoute(path: '/', builder: (_, __) => const Home()),
         GoRoute(path: '/chat', builder: (_, __) => const ChatScreen()),
+        GoRoute(path: '/schedule', builder: (_, __) => const ScheduleScreen()),
       ],
     );
     return MaterialApp.router(
@@ -61,10 +63,11 @@ class Home extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Card(
+          Card(
             child: ListTile(
-              title: Text('Schedule Call'),
-              subtitle: Text('Pick a slot for the next 3 days'),
+              title: const Text('Schedule Call'),
+              subtitle: const Text('Pick a slot for the next 3 days'),
+              onTap: () => context.push('/schedule'),
             ),
           ),
           const SizedBox(height: 8),

@@ -6,3 +6,4 @@ export 'realtime_bus.dart';
 export 'chat_ws_service.dart';
 export 'call_client.dart';
 export 'hms_call_service.dart';
+export 'ws_call_service.dart';

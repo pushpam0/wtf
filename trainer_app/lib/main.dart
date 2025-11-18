@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared/shared.dart';
 import 'chat_screen.dart';
+import 'requests_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +18,7 @@ class App extends StatelessWidget {
       routes: [
         GoRoute(path: '/', builder: (_, __) => const Home()),
         GoRoute(path: '/chat', builder: (_, __) => const ChatScreen()),
+        GoRoute(path: '/requests', builder: (_, __) => const RequestsScreen()),
       ],
     );
     return MaterialApp.router(
@@ -68,10 +70,11 @@ class Home extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Card(
+          Card(
             child: ListTile(
-              title: Text('Requests'),
-              subtitle: Text('Approve or decline call requests'),
+              title: const Text('Requests'),
+              subtitle: const Text('Approve or decline call requests'),
+              onTap: () => context.push('/requests'),
             ),
           ),
           const SizedBox(height: 8),

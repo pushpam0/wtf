@@ -43,3 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+token_server/.env
+token_server/node_modules
+build/
+ios/Flutter/ephemeral/
+android/.gradle/
